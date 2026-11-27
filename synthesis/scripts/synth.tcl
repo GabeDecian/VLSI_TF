@@ -15,7 +15,7 @@ set_time_unit -nanoseconds
 set main_clk_period 10;  # 100 Mhz
 create_clock -name "clock" -period $main_clk_period [get_ports clock]
 set_clock_uncertainty -setup [expr ${main_clk_period}*0.05] [get_clocks clock];  # 5% uncertainty
-set_input_delay  -clock clock [expr ${main_clk_period}/2] [all_inputs]
+set_input_delay  -clock clock [expr ${main_clk_period}/2] [get_ports {enable data_p[*] sda}]
 set_output_delay -clock clock [expr ${main_clk_period}/2] [all_outputs]
 
 # Synth with Files
@@ -23,6 +23,7 @@ syn_generic
 syn_map
 syn_opt
 
+write_sdf > ${TRAB_TOP_DIR}/synthesis/deliverables/${TOP_MODULE}.sdf
 write_hdl > ${TRAB_TOP_DIR}/synthesis/deliverables/${TOP_MODULE}_netlist.sv
 
 # Reports
