@@ -11,16 +11,18 @@ module clk_divider #(
 );
 
 localparam int HALF_PERIOD = (CLK_REF / SCL_REF) / 2;
+localparam int CNT_WIDTH   = $clog2(HALF_PERIOD);
 
-logic [31:0] counter;
-logic        tick;
-assign tick = enable && (counter == HALF_PERIOD - 1);
+logic [CNT_WIDTH-1:0] counter;
+logic                 tick;
+
+assign tick = enable && (counter == CNT_WIDTH'(HALF_PERIOD - 1));
 
 always_ff @(posedge clk_i or posedge rst_i) begin
     if (rst_i) begin
         counter <= '0;
     end else if (enable) begin
-        if (counter == HALF_PERIOD - 1) begin
+        if (counter == CNT_WIDTH'(HALF_PERIOD - 1)) begin
             counter <= '0;
         end else begin
             counter <= counter + 1'b1;

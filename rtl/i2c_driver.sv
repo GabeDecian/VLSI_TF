@@ -58,9 +58,6 @@ assign device_addr = {4'b0111, A2_A1_A0}; // PCF8574A: 0111_A2_A1_A0
 
 logic [7:0] data_p_current;
 
-logic       data_pending; // Data waiting for be sent (Burst Mode)
-logic [7:0] data_p_new;
-
 logic       enable_ff1;
 logic       enable_ff2;
 logic       enable_rise;
@@ -71,8 +68,12 @@ logic       scl_f_pulse;  // Borda de descida do SCL (1 -> 0)
 logic       ack_addr_ok;
 logic       ack_data_ok;
 
-localparam int STOP_HOLD_CYCLES = (CLK_REF / SCL_REF) / 2; 
-int stop_cnt;
+localparam int STOP_PREP_CYCLES = (CLK_REF / SCL_REF) / 2; // 5 us a 100 kHz
+localparam int STOP_HOLD_CYCLES = (CLK_REF / SCL_REF) / 2; // 5 us a 100 kHz
+localparam int STOP_CNT_WIDTH   = $clog2((STOP_PREP_CYCLES > STOP_HOLD_CYCLES) ? STOP_PREP_CYCLES : STOP_HOLD_CYCLES);
+
+logic [STOP_CNT_WIDTH-1:0] stop_prep_cnt;
+logic [STOP_CNT_WIDTH-1:0] stop_hold_cnt;
 
 // Mantem o clk_divider ativo durante toda a transacao (exceto IDLE e final do STOP)
 logic clk_div_en;
@@ -93,14 +94,28 @@ clk_divider #(
 ///////////////////////////////////////////////////////////
 //                Deteccao de borda e dados              //
 ///////////////////////////////////////////////////////////
-
 always_ff @(posedge clock or posedge reset) begin
     if (reset) begin
-        stop_cnt <= 0;
-    end else if (current_state == STOP_BIT) begin
-        stop_cnt <= stop_cnt + 1;
+        stop_prep_cnt <= '0;
+        stop_hold_cnt <= '0;
     end else begin
-        stop_cnt <= 0;
+        if (current_state == STOP_PREP) begin
+            if (stop_prep_cnt == STOP_CNT_WIDTH'(STOP_PREP_CYCLES - 1))
+                stop_prep_cnt <= '0;
+            else
+                stop_prep_cnt <= stop_prep_cnt + 1'b1;
+        end else begin
+            stop_prep_cnt <= '0;
+        end
+
+        if (current_state == STOP_BIT) begin
+            if (stop_hold_cnt == STOP_CNT_WIDTH'(STOP_HOLD_CYCLES - 1))
+                stop_hold_cnt <= '0;
+            else
+                stop_hold_cnt <= stop_hold_cnt + 1'b1;
+        end else begin
+            stop_hold_cnt <= '0;
+        end
     end
 end
 
@@ -119,24 +134,8 @@ assign enable_rise = (enable_ff1 && !enable_ff2);
 always_ff @(posedge clock or posedge reset) begin
     if (reset) begin
         data_p_current <= '0;
-        data_p_new     <= '0;
-        data_pending   <= 1'b0;
-    end else begin
-        if (enable_rise && busy) begin
-            data_p_new   <= data_p;
-            data_pending <= 1'b1;
-        end
-
-        // Inicio a partir de IDLE
-        if (current_state == IDLE && enable_rise) begin
-            data_p_current <= data_p;
-            data_pending   <= 1'b0;
-        end
-
-        if ((current_state == SLAVE_ACK_02) && scl_f_pulse && data_pending) begin
-            data_p_current <= data_p_new;
-            data_pending   <= 1'b0;
-        end
+    end else if (current_state == IDLE && enable_rise) begin
+        data_p_current <= data_p;
     end
 end
 
@@ -252,19 +251,18 @@ always_comb begin
 
         SLAVE_ACK_02: begin
             if (scl_f_pulse) begin
-                if (!ack_data_ok)
-                    next_state = STOP_PREP;
-                else if (data_pending)
-                    next_state = D7;
-                else
-                    next_state = STOP_PREP;
+                next_state = STOP_PREP;
             end
         end
 
-        STOP_PREP:    if (scl_pulse)   next_state = STOP_BIT; // Need to wait SCL to go High before releasing Stop Bit from 0 to 1
-        
+        STOP_PREP: begin
+            if (stop_prep_cnt == STOP_CNT_WIDTH'(STOP_PREP_CYCLES - 1)) begin
+                next_state = STOP_BIT;
+            end
+        end
+
         STOP_BIT: begin
-            if (stop_cnt >= STOP_HOLD_CYCLES - 1) begin
+            if (stop_hold_cnt == STOP_CNT_WIDTH'(STOP_HOLD_CYCLES - 1)) begin
                 next_state = IDLE;
             end
         end

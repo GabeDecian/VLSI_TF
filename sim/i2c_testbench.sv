@@ -34,8 +34,8 @@ module tb_top;
     );
 
     initial begin
-	$display("NETLIST SIM!\n");
-	end
+        $display("NETLIST SIM!\n");
+    end
 `else
     i2c_driver #(
         .CLK_REF(CLK_REF),
@@ -55,7 +55,7 @@ module tb_top;
     // Gerador de clock de 100 MHz (10 ns)
     initial begin
         clock = 1'b0;
-        forever #5 clock = ~clock;
+        forever #5ns clock = ~clock;
     end
 
     // Monitor de condicoes START e STOP no barramento I2C
@@ -167,6 +167,23 @@ module tb_top;
         join
     endtask
 
+    // Task auxiliar para enviar 1 byte em escrita simples (sem burst)
+    task automatic send_single_byte(input logic [7:0] byte_val, input string label);
+        $display("[%0t ns] [TB] --- %s: Enviando 1 byte (0x%02h) ---", $time, label, byte_val);
+        @(negedge clock);   // estimulo longe da borda de amostragem do DUT
+        data_p = byte_val;
+        enable = 1'b1;
+        @(negedge clock);
+        enable = 1'b0;
+        @(negedge clock);
+        $display("[%0t ns] [TB] Pulso de enable enviado. busy=%b", $time, busy);
+
+        wait (busy === 1'b1);
+        wait_tx_done(label);
+
+        repeat (50) @(posedge clock);
+    endtask
+
     // Sequencia principal de estimulos
     initial begin
         $display("==========================================================");
@@ -189,42 +206,17 @@ module tb_top;
 
         repeat (10) @(posedge clock);
 
-        // Teste 1: Envio de um unico byte (0xA5)
-        $display("[%0t ns] [TB] --- Teste 1: Enviando 1 byte (0xA5) ---", $time);
-        @(negedge clock);   // estimulo longe da borda de amostragem do DUT
-        data_p = 8'hA5;
-        enable = 1'b1;
-        @(negedge clock);
-        enable = 1'b0;
-        @(negedge clock);
-        $display("[%0t ns] [TB] Pulso de enable enviado. busy=%b", $time, busy);
-
-        wait (busy === 1'b1);
-        wait_tx_done("Teste 1 (0xA5)");
-
-        repeat (50) @(posedge clock);
-
-        // Teste 2: Envio em modo burst (0x3C seguido de 0x7E enquanto busy=1)
-        $display("[%0t ns] [TB] --- Teste 2: Enviando burst (0x3C -> 0x7E) ---", $time);
-        @(negedge clock);   // estimulo longe da borda de amostragem do DUT
-        data_p = 8'h3C;
-        enable = 1'b1;
-        @(negedge clock);
-        enable = 1'b0;
-
-        wait (busy === 1'b1);
-        repeat (200) @(posedge clock);
-
-        @(negedge clock);   // estimulo longe da borda de amostragem do DUT
-        data_p = 8'h7E;
-        enable = 1'b1;
-        @(negedge clock);
-        enable = 1'b0;
-        $display("[%0t ns] [TB] Segundo dado (0x7E) enfileirado durante transmissao (busy=%b).", $time, busy);
-
-        wait_tx_done("Teste 2 (burst 0x3C -> 0x7E)");
-
-        repeat (50) @(posedge clock);
+        // Teste 1: Envio de 1 byte (0xA5)
+        send_single_byte(8'hA5, "Teste 1 (0xA5)");
+        #1000ns
+        // Teste 2: Envio de 1 byte (0x3C)
+        send_single_byte(8'h3C, "Teste 2 (0x3C)");
+        #1000ns
+        // Teste 3: Envio de 1 byte (0x7E)
+        send_single_byte(8'h7E, "Teste 3 (0x7E)");
+        #1000ns
+        // Teste 4: Envio de 1 byte (0x5A)
+        send_single_byte(8'h5A, "Teste 4 (0x5A)");
 
         $display("==========================================================");
         $display("  Fim da simulacao");
