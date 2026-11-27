@@ -68,7 +68,7 @@ logic       scl_f_pulse;  // Borda de descida do SCL (1 -> 0)
 logic       ack_addr_ok;
 logic       ack_data_ok;
 
-localparam int STOP_PREP_CYCLES = (CLK_REF / SCL_REF) / 2; // 5 us a 100 kHz
+localparam int STOP_PREP_CYCLES = ((CLK_REF / SCL_REF) * 9) / 10; // 5 us baixo + 4 us alto
 localparam int STOP_HOLD_CYCLES = (CLK_REF / SCL_REF) / 2; // 5 us a 100 kHz
 localparam int STOP_CNT_WIDTH   = $clog2((STOP_PREP_CYCLES > STOP_HOLD_CYCLES) ? STOP_PREP_CYCLES : STOP_HOLD_CYCLES);
 
