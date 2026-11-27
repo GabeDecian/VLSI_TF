@@ -129,7 +129,7 @@ always_ff @(posedge clock or posedge reset) begin
     end
 end
 
-assign enable_rise = (enable_ff1 && !enable_ff2);
+assign enable_rise = (enable && !enable_ff1);
 
 always_ff @(posedge clock or posedge reset) begin
     if (reset) begin
