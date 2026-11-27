@@ -11,12 +11,14 @@ if {! [ file exists work ] } {
 }
 
 ## comando de compilação
-vlog     /soft64/design-kits/stm/65nm-cmos065/CORE65GPSVT/5.2/behaviour/verilog/*.v
+vlog /soft64/design-kits/stm/65nm-cmos065/CORE65GPSVT/5.2/behaviour/verilog/CORE65GPSVT.v
 vlog     ../synthesis/deliverables/i2c_driver_netlist.sv
 vlog    +define+NETLIST=1 ./i2c_testbench.sv
 
 ## comando de simulação  
-vsim -voptargs=+acc -wlfdeleteonquit work.tb_top
+vsim -voptargs=+acc -wlfdeleteonquit \
+     -sdfmax /tb_top/dut=../synthesis/deliverables/i2c_driver.sdf \
+     work.tb_top
         
 set StdArithNoWarnings 1
 set StdVitalGlitchNoWarnings 1 

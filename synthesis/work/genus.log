@@ -1726,3 +1726,12 @@ Output file: ../..//synthesis/reports/i2c_driver_power.txt
 #@ End verbose source ../scripts/synth.tcl
 WARNING: This version of the tool is 1729 days old.
 @genus:root: 2> git add -A ..
+@genus:root: 3> git commit -m "Nova sintese com RTL corrigido"
+@genus:root: 4> exit
+
+Lic Summary:
+[17:11:34.106488] Cdslmd servers: paxos
+[17:11:34.106496] Feature usage summary:
+[17:11:34.106497] Genus_Synthesis
+
+Normal exit.

@@ -6,3 +6,5 @@
 
 source ../scripts/synth.tcl
 git add -A ..
+git commit -m "Nova sintese com RTL corrigido"
+exit
