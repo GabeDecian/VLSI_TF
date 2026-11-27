@@ -201,7 +201,8 @@ module tb_top;
         data_p = 8'h00;
 
         repeat (5) @(posedge clock);
-        reset = 1'b0;
+        @(negedge clock);
+	reset = 1'b0;
         @(posedge clock);
         $display("[%0t ns] [TB] Reset liberado. busy=%b, scl=%b, sda=%b", $time, busy, scl, sda);
 

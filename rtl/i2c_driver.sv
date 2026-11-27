@@ -271,7 +271,7 @@ always_comb begin
 end
 
 assign output_enable = (current_state == SLAVE_ACK_01) || (current_state == SLAVE_ACK_02);
-assign sda           = (output_enable) ? 1'bZ : sda_o;
+assign sda = (output_enable || sda_o) ? 1'bZ : 1'b0;
 assign busy          = (current_state != IDLE);
 
 endmodule
